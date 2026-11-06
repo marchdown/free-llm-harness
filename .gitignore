@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.cache/
+OPENROUTER_API_KEY
+free-llm-report-*.json
+free-llm-report-*.html
+free-llm-report-latest.json
+.DS_Store
+*.swp
+*.swo
+dist/
+.cybernetic/
+.claude/

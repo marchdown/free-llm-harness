@@ -1,0 +1,11 @@
+#!/usr/bin/env zsh
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+PY="$ROOT/.venv/bin/python3"
+if [[ ! -x "$PY" ]]; then
+  PY="python3"
+fi
+
+cd "$ROOT"
+PYTHONPATH="$ROOT/src" exec "$PY" -m free_llm_harness.cli "$@"

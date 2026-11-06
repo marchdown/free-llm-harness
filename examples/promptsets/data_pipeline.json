@@ -1,0 +1,21 @@
+{
+  "name": "data_pipeline_reliability",
+  "prompt_sets": [
+    {
+      "name": "incident_triage",
+      "repeat": 4,
+      "prompts": [
+        "Classify this log excerpt into schema drift, outage, or quota pressure.",
+        "Return immediate mitigations and long-term fix steps."
+      ]
+    },
+    {
+      "name": "throughput_headway",
+      "repeat": 4,
+      "prompts": [
+        "Given headway stats p50=0.8s p95=4.2s, infer bottleneck and confidence.",
+        "Suggest 3 experiments to reduce p95 without harming success rate."
+      ]
+    }
+  ]
+}

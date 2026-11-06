@@ -1,0 +1,131 @@
+{
+  "model": "",
+  "fallback_models": [],
+  "base_url": "",
+  "model_selection": {
+    "strategy": "adaptive_fail_penalty"
+  },
+  "assistant_routing": {
+    "enabled": false,
+    "backend_order": [
+      "claude_code",
+      "codex",
+      "openrouter"
+    ],
+    "fallback_to_openrouter": true,
+    "external_timeout_seconds": 120,
+    "backends": {}
+  },
+  "chat": {
+    "max_tokens": 768,
+    "auto_continue_on_length": true,
+    "max_auto_continue_turns": 2,
+    "show_meta": true
+  },
+  "request_options": {
+    "temperature": 0,
+    "max_tokens": 128
+  },
+  "retries": {
+    "max_attempts": 7,
+    "base_delay_seconds": 0.25,
+    "cap_delay_seconds": 14.0,
+    "retry_budget_seconds": 75.0
+  },
+  "tool_loop": {
+    "enabled": true,
+    "max_iterations": 6,
+    "max_tool_calls_total": 24,
+    "max_tool_calls_per_round": 4,
+    "max_same_call_repeats": 2,
+    "signature_window_size": 10,
+    "min_interval_between_tool_calls_seconds": 0.0,
+    "stop_on_tool_error": false,
+    "tool_choice": "auto",
+    "allow_tools": [
+      "get_time",
+      "math_eval",
+      "sleep",
+      "random_int",
+      "uuid4"
+    ],
+    "per_tool_limits": {
+      "sleep": 2
+    }
+  },
+  "success_criteria": {
+    "max_failure_rate": 0.2,
+    "max_p95_latency_ms": 11000
+  },
+  "plan_mode": {
+    "enabled": false,
+    "include_probes_after_phases": true,
+    "auto_adjust": {
+      "enabled": false,
+      "write_back": false,
+      "failure_rate_step": 0.02,
+      "latency_step_ms": 500,
+      "tighten_factor": 0.95,
+      "min_failure_rate": 0.05,
+      "max_failure_rate": 0.6,
+      "min_p95_latency_ms": 1500,
+      "max_p95_latency_ms": 30000,
+      "delay_adjust_on_p95_breach_seconds": 0.1,
+      "max_delay_seconds": 2.0
+    },
+    "phases": [
+      {
+        "id": "smoke",
+        "prompt_sets": [
+          "smoke"
+        ],
+        "depends_on": [],
+        "max_failure_rate": 0.2,
+        "max_p95_latency_ms": 8000
+      },
+      {
+        "id": "tooling",
+        "prompt_sets": [
+          "tool_use"
+        ],
+        "depends_on": [
+          "smoke"
+        ],
+        "max_failure_rate": 0.25,
+        "max_p95_latency_ms": 10000
+      }
+    ]
+  },
+  "delay": {
+    "between_requests_seconds": 0.5,
+    "jitter_seconds": 0.1
+  },
+  "prompt_sets": [
+    {
+      "name": "smoke",
+      "repeat": 1,
+      "prompts": [
+        "Return OK only.",
+        "Use math_eval to compute (37*19)+5 and return just the number."
+      ]
+    }
+  ],
+  "quota_probe": {
+    "enabled": true,
+    "max_requests": 30,
+    "burst_delay_seconds": 0.05,
+    "stop_on_status": [
+      429,
+      402,
+      403
+    ],
+    "prompt": "Quota probe; answer with one token."
+  },
+  "outage_probe": {
+    "enabled": true,
+    "checks": 12,
+    "interval_seconds": 5,
+    "failure_streak_for_outage": 3,
+    "prompt": "Health check: respond with up."
+  }
+}

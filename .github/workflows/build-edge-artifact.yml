@@ -1,0 +1,64 @@
+name: build-edge-artifact
+permissions:
+  contents: write
+  id-token: write
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "harness"
+      - "installer/install_openrouter_edge.sh"
+      - "deploy/edge/**"
+      - ".github/workflows/build-edge-artifact.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Build edge artifact
+        run: |
+          mkdir -p dist/openrouter-edge
+          cp -R src dist/openrouter-edge/
+          cp harness dist/openrouter-edge/
+          cp -R deploy/edge dist/openrouter-edge/deploy-edge
+          cp installer/install_openrouter_edge.sh dist/openrouter-edge/
+          tar -czf dist/openrouter-edge.tar.gz -C dist openrouter-edge
+          (cd dist && shasum -a 256 openrouter-edge.tar.gz > openrouter-edge.tar.gz.sha256)
+
+      - name: Sign artifact (keyless)
+        run: |
+          cosign sign-blob --yes \
+            --output-signature dist/openrouter-edge.tar.gz.sig \
+            --output-certificate dist/openrouter-edge.tar.gz.pem \
+            dist/openrouter-edge.tar.gz
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openrouter-edge
+          path: |
+            dist/openrouter-edge.tar.gz
+            dist/openrouter-edge.tar.gz.sha256
+            dist/openrouter-edge.tar.gz.sig
+            dist/openrouter-edge.tar.gz.pem
+
+      - name: Publish edge-latest release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: edge-latest
+          name: edge-latest
+          prerelease: false
+          make_latest: true
+          files: |
+            dist/openrouter-edge.tar.gz
+            dist/openrouter-edge.tar.gz.sha256
+            dist/openrouter-edge.tar.gz.sig
+            dist/openrouter-edge.tar.gz.pem
