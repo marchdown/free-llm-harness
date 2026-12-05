@@ -8,10 +8,11 @@ from typing import Dict, List, Tuple
 from .http import request_json
 
 TOP_MODELS_URL = "https://shir-man.com/api/free-llm/top-models"
+# Last resort when config, live ranking and cache all yield nothing. Free only: this
+# harness must never fall through to a paid model. OpenRouter's managed free router
+# survives individual free models being retired (checked 2026-12-05, pricing 0/0).
 DEFAULT_OPENROUTER_FALLBACK_MODELS = [
-    "openai/gpt-4o-mini",
-    "google/gemini-2.0-flash-exp:free",
-    "meta-llama/llama-3.1-8b-instruct:free",
+    "openrouter/free",
 ]
 
 

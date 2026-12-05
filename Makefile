@@ -1,4 +1,4 @@
-.PHONY: setup init doctor run verify-edge-local
+.PHONY: setup init doctor run verify-edge-local test check
 
 setup:
 	python3 -m venv .venv
@@ -15,3 +15,10 @@ run:
 
 verify-edge-local:
 	./scripts/verify_edge_local.sh
+
+# Unit + stubbed end-to-end tests. Offline: providers are stubbed, no API credit spent.
+test:
+	PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider
+
+# The one-command green check named in README.
+check: test verify-edge-local

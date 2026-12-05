@@ -25,7 +25,7 @@ Then run:
 Local endpoint:
 
 - `POST http://127.0.0.1:8787/v1/chat/completions`
-- `GET http://127.0.0.1:8787/healthz`
+- `GET http://127.0.0.1:8787/healthz` (503 with a `reason` when there is no key, the agent is revoked, or the last successful control-plane sync is older than 3 refresh periods)
 - `GET http://127.0.0.1:8787/metrics`
 
 ## Required control-plane endpoints (your domain)
@@ -44,8 +44,8 @@ Response example:
   "openrouter_api_key": "sk-or-v1-...",
   "key_id": "key-2026-04-28-a",
   "key_expires_at": "2026-04-28T15:00:00Z",
-  "default_model": "meta-llama/llama-3.3-8b-instruct:free",
-  "allowed_models": ["meta-llama/llama-3.3-8b-instruct:free"],
+  "default_model": "openrouter/free",
+  "allowed_models": ["openrouter/free"],
   "denied_clients": ["sha256-prefix-from-usage"],
   "rpm_global": 120,
   "rpm_client": 20,
@@ -133,5 +133,5 @@ curl -sS http://127.0.0.1:8089/admin/rotate \
 ```bash
 curl -sS http://127.0.0.1:8787/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"meta-llama/llama-3.3-8b-instruct:free","messages":[{"role":"user","content":"reply with ok"}]}'
+  -d '{"model":"openrouter/free","messages":[{"role":"user","content":"reply with ok"}]}'
 ```

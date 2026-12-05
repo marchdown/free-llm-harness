@@ -96,6 +96,7 @@ class EdgeState:
     denied_clients: List[str] = field(default_factory=list)
     revoked: bool = False
     last_config_sync: str = ""
+    last_config_sync_s: float = 0.0
     total_requests: int = 0
     denied_requests: int = 0
     upstream_failures: int = 0
@@ -126,12 +127,45 @@ def _is_private_ip(ip: str) -> bool:
         return False
 
 
+# OpenRouter's managed free router: free, but its id carries no ":free" suffix.
+FREE_ROUTER_MODEL = "openrouter/free"
+
+
 def _model_allowed(state: EdgeState, model: str) -> bool:
     if state.allowed_models and model not in state.allowed_models:
         return False
-    if state.enforce_free_models and ":free" not in model:
+    if state.enforce_free_models and ":free" not in model and model != FREE_ROUTER_MODEL:
         return False
     return True
+
+
+def edge_health(state: EdgeState, now: float) -> Tuple[bool, Dict[str, Any]]:
+    """Healthy only with a key, not revoked, and a control-plane sync within three refresh periods.
+
+    Without the staleness bound a relay whose control plane died keeps answering 200 on
+    an old key forever, so revocations and rotations would silently stop reaching it.
+    """
+    with state.lock:
+        stale_after = 3 * max(10, state.key_refresh_seconds)
+        age = None if not state.last_config_sync_s else round(now - state.last_config_sync_s, 1)
+        if not state.current_key:
+            reason = "no key from control plane"
+        elif state.revoked:
+            reason = "revoked by control plane"
+        elif age is None or age > stale_after:
+            reason = f"control-plane config stale (age={age}s > {stale_after}s)"
+        else:
+            reason = "ok"
+        body = {
+            "ok": reason == "ok",
+            "reason": reason,
+            "agent_id": state.agent_id,
+            "key_id": state.key_id,
+            "key_expires_at": state.key_expires_at,
+            "last_config_sync": state.last_config_sync,
+            "config_age_s": age,
+        }
+    return body["ok"], body
 
 
 def fetch_control_config(state: EdgeState) -> Tuple[bool, str]:
@@ -159,6 +193,8 @@ def fetch_control_config(state: EdgeState) -> Tuple[bool, str]:
         state.rpm_global = int(payload.get("rpm_global", state.rpm_global))
         state.rpm_client = int(payload.get("rpm_client", state.rpm_client))
         state.last_config_sync = _iso_now()
+        if state.current_key:
+            state.last_config_sync_s = _now_s()
     if not state.current_key:
         return False, "control response missing openrouter_api_key"
     return True, "ok"
@@ -257,15 +293,7 @@ def run_edge_server(state: EdgeState) -> None:
 
         def do_GET(self) -> None:  # noqa: N802
             if self.path == "/healthz":
-                with state.lock:
-                    healthy = bool(state.current_key) and not state.revoked
-                    body = {
-                        "ok": healthy,
-                        "agent_id": state.agent_id,
-                        "key_id": state.key_id,
-                        "key_expires_at": state.key_expires_at,
-                        "last_config_sync": state.last_config_sync,
-                    }
+                healthy, body = edge_health(state, _now_s())
                 self._json(200 if healthy else 503, body)
                 return
             if self.path == "/metrics":

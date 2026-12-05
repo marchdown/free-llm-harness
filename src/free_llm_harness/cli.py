@@ -83,7 +83,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
         key_warnings.extend(check_key_file_permissions(key_path))
 
         print("Config validation: OK")
-        print("API key check: OK")
+        # Name the file actually used: a silent fallback to ~/OPENROUTER_API_KEY is otherwise invisible.
+        print(f"API key check: OK ({key_path})")
         for w in key_warnings:
             print(f"Warning: {w}")
         return 0
@@ -1257,7 +1258,7 @@ def build_parser() -> argparse.ArgumentParser:
     edge_serve.add_argument("--agent-id", default=os.getenv("EDGE_AGENT_ID", "edge-default"))
     edge_serve.add_argument("--bind", default=os.getenv("EDGE_BIND", "127.0.0.1:8787"))
     edge_serve.add_argument("--openrouter-base", default=os.getenv("EDGE_OPENROUTER_BASE", "https://openrouter.ai/api/v1"))
-    edge_serve.add_argument("--default-model", default=os.getenv("EDGE_DEFAULT_MODEL", "meta-llama/llama-3.3-8b-instruct:free"))
+    edge_serve.add_argument("--default-model", default=os.getenv("EDGE_DEFAULT_MODEL", "openrouter/free"))
     edge_serve.add_argument("--rpm-global", type=int, default=int(os.getenv("EDGE_RPM_GLOBAL", "120")))
     edge_serve.add_argument("--rpm-client", type=int, default=int(os.getenv("EDGE_RPM_CLIENT", "20")))
     edge_serve.add_argument("--key-refresh-seconds", type=int, default=int(os.getenv("EDGE_KEY_REFRESH_SECONDS", "60")))

@@ -38,6 +38,14 @@ Fast run (skip quota/outage probes):
 ./harness run --quick --config config/default.json
 ```
 
+## Check it's green
+
+```bash
+make check
+```
+Runs the unit tests, a stubbed end-to-end edge-relay test (local stub control plane and
+stub upstream; no network, no API credit), and the edge artifact build + checksum check.
+
 ## Why this is hard to run incorrectly
 
 - `validate` catches schema errors before execution.
